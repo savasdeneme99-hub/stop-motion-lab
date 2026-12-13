@@ -30,9 +30,9 @@ def plan(s,codex,cache):
             '--output-last-message',str(path/'plan.json'),'--','-'],input=msg.encode(),cwd=tmp,env=env,
             capture_output=True,timeout=160,check=True)
         rows=json.loads((path/'plan.json').read_text())['shots']
-    if len(rows)!=len(s['scenes']):raise ValueError('Plan uzunluğu uyuşmuyor.')
+    if len(rows)!=len(s['scenes']):raise ValueError('Plan length mismatch.')
     for row in rows:
-        if not all(isinstance(row[k],str) for k in fields):raise ValueError('Geçersiz plan.')
+        if not all(isinstance(row[k],str) for k in fields):raise ValueError('Invalid plan.')
         if len(row['point'])!=2 or not all(0<x<1 for x in row['point']):row['point']=[]
     return rows
 

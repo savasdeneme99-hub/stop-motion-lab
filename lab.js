@@ -51,7 +51,7 @@ function note(text,error=false){$('notify').textContent=text;$('notify').classNa
 const enc=file=>new Promise((ok,no)=>{
   const r=new FileReader();
   r.onload=()=>ok(r.result.split(',')[1]);
-  r.onerror=()=>no(Error('Dosya okunamadı.'));
+  r.onerror=()=>no(Error('Could not read the file.'));
   r.readAsDataURL(file);
 });
 let tag='';
@@ -61,7 +61,7 @@ async function req(path,data){
     {headers:state && tag?{'If-None-Match':tag}:{}});
   if(r.status===304)return null;
   const v=await r.json();
-  if(!r.ok)throw Error(v.error||'Panel yanıt vermedi.');
+  if(!r.ok)throw Error(v.error||'The server did not respond.');
   if(state)tag=r.headers.get('ETag')||'';
   return v;
 }
@@ -74,7 +74,7 @@ function changeMode(name){
   const script=name==='script';
   pressed($('scriptTab'),script);pressed($('promptTab'),!script);
   $('scriptBox').hidden=!script;$('promptBox').hidden=script;
-  $('produce').replaceChildren(icon('spark'),script?'Topluca üret':'Klip üret');
+  $('produce').replaceChildren(icon('spark'),script?'Generate all':'Generate clip');
   if(!script)$('voicePreview').pause();
   else if($('voice').value==='ai33'&&!voicePage&&!voiceSeq)catalog();
   note('');estimate();showRefs();
@@ -93,7 +93,7 @@ function estimate(){
   const t=clipTime(),n=Math.max(1,Math.round(t*fps()));
   $('reviewLine').hidden=mode!=='prompt'||n<5;
   if(mode==='script'){
-    $('estimate').textContent='Süre ve poz sayısı sesle eşleşir · MP4';
+    $('estimate').textContent='Duration and pose count follow the audio · MP4';
     return;
   }
   const count=n>9||($('review').checked&&n>=5)?Math.min(9,Math.max(4,1+Math.ceil((n-1)/10))):0;
@@ -103,14 +103,14 @@ function estimate(){
     calls+=Math.ceil((pos(i)-pos(i-1)-1)/9);
   }
   $('estimate').textContent=t>=.125&&t<=600?
-    Number((n/fps()).toFixed(2)).toLocaleString('tr')+' sn · '+n+' kare · '+($('adaptive').checked?'en çok ':'')+(calls+Number($('autoRepair').checked))+' görsel isteği':
-    '0,125 ile 600 saniye arasında bir süre seç.';
+    Number((n/fps()).toFixed(2)).toLocaleString('en')+' s · '+n+' frames · '+($('adaptive').checked?'up to ':'')+(calls+Number($('autoRepair').checked))+' image requests':
+    'Choose a duration between 0.125 and 600 seconds.';
 }
 $('auto').onchange=()=>{$('durationBox').hidden=$('auto').value!=='custom';estimate()};
 for(const id of ['duration','review','prompt','adaptive','autoRepair'])$(id).addEventListener('input',estimate);
 $('fill').onclick=()=>{
   if(!current||current.mode!=='prompt')return;
-  if($('prompt').value.trim()&&!confirm('Mevcut tarif ve ayarlar seçili klipten alınanlarla değişsin mi?'))return;
+  if($('prompt').value.trim()&&!confirm('Replace the current prompt and settings with those of the selected clip?'))return;
   $('prompt').value=current.text;
   rates.prompt=current.fps;
   $('auto').value='custom';
@@ -136,7 +136,7 @@ function showVoice(){
 async function catalog(more=false){
  const seq=++voiceSeq, page=more?voicePage+1:1, select=$('aiVoice'), previous=select.value;
  const query={provider:$('vp').value,language:$('lang').value,search:$('vs').value.trim(),page};
- $('voiceStatus').textContent='Sesler yükleniyor…';
+ $('voiceStatus').textContent='Loading voices…';
  $('retryVoices').hidden=true;
  $('moreVoices').disabled=true;
  if(!more){select.disabled=true;$('voicePreview').pause()}
@@ -147,7 +147,7 @@ async function catalog(more=false){
   for(const voice of result.voices)merged.set(voice.id,voice);
   voiceRows=[...merged.values()];
   select.dataset.chosen=select.value;
-  select.replaceChildren(new Option(voiceRows.length?'Anlatıcı seç':'Ses bulunamadı',''));
+  select.replaceChildren(new Option(voiceRows.length?'Choose a narrator':'No voices found',''));
   for(const voice of voiceRows){
    select.add(new Option(voice.accent?voice.name+' · '+voice.accent:voice.name,voice.id));
   }
@@ -155,13 +155,13 @@ async function catalog(more=false){
   select.disabled=!voiceRows.length;
   voicePage=page;
   $('moreVoices').hidden=!result.more;
-  $('voiceStatus').textContent=voiceRows.length?voiceRows.length+' ses listelendi.':'Bu aramada ses bulunamadı.';
+  $('voiceStatus').textContent=voiceRows.length?voiceRows.length+' voices listed.':'No voices match this search.';
   showVoice();
  }catch(error){
   if(seq!==voiceSeq)return;
   if(!more){
    voiceRows=[];
-   select.replaceChildren(new Option('Sesler yüklenemedi',''));
+   select.replaceChildren(new Option('Could not load voices',''));
    $('moreVoices').hidden=true;
    showVoice();
   }
@@ -212,55 +212,55 @@ function plan(){
   });
   const manual=c=>c.visual!==c.text||c.motion!=='action'||c.speaker;
   const removed=previous.filter(v=>!used.has(v)&&manual(v));
-  if(removed.length&&!confirm(removed.length+' düzenlenmiş sahnenin metni değişti. Aynı sıradaki eşleşmeyen kartlara tarifler aktarılsın mı? Karşılığı kalmayan kartlar kaldırılır.'))return false;
+  if(removed.length&&!confirm(removed.length+' edited scenes have changed. Transfer descriptions to unmatched cards in the same positions? Cards without a match will be removed.'))return false;
   seen=text;
   $('cards').replaceChildren();
   lines.forEach((line,i)=>{
     const old=mapped[i]||(!used.has(previous[i])?previous[i]:null);
     const box=el('div',undefined,'card');
     box.dataset.text=line;
-    const l=el('label','Çekim tarifi'),t=el('textarea');
+    const l=el('label','Shot description'),t=el('textarea');
     t.rows=2;t.value=old&&old.visual!==old.text?old.visual:line;l.append(t);
     const motion=el('select');
-    motion.setAttribute('aria-label',(i+1)+'. sahne hareketi');
-    for(const [v,title] of [['action','Hareket dizisi'],['hold','Tek pozu tut'],['loop','Bir saniyelik döngü']])motion.add(new Option(title,v));
+    motion.setAttribute('aria-label','Scene '+(i+1)+' motion');
+    for(const [v,title] of [['action','Action sequence'],['hold','Hold one pose'],['loop','One-second loop']])motion.add(new Option(title,v));
     motion.value=old?.motion||'action';
     const speaker=el('input');
     speaker.type='text';speaker.maxLength=120;speaker.value=old?.speaker||'';
-    speaker.placeholder='Boş bırakınca herkes sessiz';
-    const speakerLabel=el('label','Diyalog varsa konuşan karakter');
+    speaker.placeholder='Leave blank for silent characters';
+    const speakerLabel=el('label','Speaking character (dialogue only)');
     speakerLabel.append(speaker);
     motion.onchange=()=>{speakerLabel.hidden=motion.value!=='action'};
     motion.onchange();
-    box.append(el('b','Sahne '+(i+1)),el('p',line),l,motion,speakerLabel);
+    box.append(el('b','Scene '+(i+1)),el('p',line),l,motion,speakerLabel);
     $('cards').append(box);
   });
   $('cardCount').textContent=lines.length?'('+lines.length+')':'';
-  $('plan').textContent=lines.length?'Kartları güncelle':'Sahne kartlarını çıkar';
+  $('plan').textContent=lines.length?'Update cards':'Create scene cards';
   return true;
 }
-$('plan').onclick=()=>{if(!$('script').value.trim())return note('Önce senaryoyu gir.',true);plan()};
-$('script').oninput=()=>{if(seen&&seen!==$('script').value.trim())$('cardCount').textContent='· Güncelle'};
+$('plan').onclick=()=>{if(!$('script').value.trim())return note('Enter a script first.',true);plan()};
+$('script').oninput=()=>{if(seen&&seen!==$('script').value.trim())$('cardCount').textContent='· Update'};
 $('produce').onclick=async()=>{
   try{
     note('');$('produce').disabled=true;
     const script=mode==='script',p=$(script?'script':'prompt').value.trim();
-    if(!p)throw Error(script?'Önce senaryoyu gir.':'Önce sahneyi tarif et.');
+    if(!p)throw Error(script?'Enter a script first.':'Describe the scene first.');
     if(script&&seen!==p&&!plan())return;
     const scenes=script?cards():[{text:p,visual:p}];
-    if(scenes.some(sc=>!sc.visual.trim()))throw Error('Boş çekim tarifi var.');
+    if(scenes.some(sc=>!sc.visual.trim()))throw Error('Fill in every shot description.');
     const provider=script?$('voice').value:'local';
-    if(provider==='ai33'&&(!$('aiVoice').value||$('aiVoice').disabled))throw Error('Katalogdan bir anlatıcı seç.');
+    if(provider==='ai33'&&(!$('aiVoice').value||$('aiVoice').disabled))throw Error('Choose a narrator from the library.');
     const duration=clipTime();
-    if(!script&&!(duration>=.125&&duration<=600))throw Error('Klip süresini kontrol et.');
+    if(!script&&!(duration>=.125&&duration<=600))throw Error('Check the clip duration.');
     const data={mode,adaptive:$('adaptive').checked,autoRepair:$('autoRepair').checked,fps:fps(),lang:$('lang').value,duration,scenes,provider,
       aiVoice:$('aiVoice').value,voiceName:$('aiVoice').selectedOptions[0]?.textContent,
       style:script?$('style').value:'',refs:[...chosen[mode]],
       review:!script&&!$('reviewLine').hidden&&$('review').checked};
     if(provider==='upload'){
       const f=$('audio').files[0];
-      if(!f||!f.size)throw Error('Ses dosyasını seç.');
-      if(f.size>130000000)throw Error('Ses dosyası 130 MB sınırını aşıyor.');
+      if(!f||!f.size)throw Error('Choose an audio file.');
+      if(f.size>130000000)throw Error('The audio file exceeds 130 MB.');
       data.audio=await enc(f);
     }
     const j=await req('/create',data);
@@ -287,23 +287,23 @@ function showRefs(){
     $('refs').append(label);
     if(!ids.has(r.id))continue;
     const remove=el('button');
-    remove.title=r.name+' · Kaldır';remove.setAttribute('aria-label',remove.title);
+    remove.title=r.name+' · Remove';remove.setAttribute('aria-label',remove.title);
     remove.append(thumb('/ref/'+r.id),el('span','×','remove'));
     remove.onclick=()=>{ids.delete(r.id);showRefs()};
     $('chosen').append(remove);
   }
   const add=el('button',undefined,'addRef');
   add.append(icon(ids.size?'plus':'image'));
-  if(!ids.size)add.append('Karakter veya dekor seç');
-  add.setAttribute('aria-label','Referans seç');
+  if(!ids.size)add.append('Choose a character or setting');
+  add.setAttribute('aria-label','Choose a reference');
   add.onclick=openRefs;$('chosen').append(add);
-  if(!library.length)$('refs').append(el('p','İlk karakterini veya dekorunu yükle.'));
+  if(!library.length)$('refs').append(el('p','Upload your first character or setting.'));
 }
 $('refAdd').onclick=async()=>{
   try{
     const f=$('refFile').files[0],name=$('refName').value.trim();
-    if(!f||!name)throw Error('Bir görsel ve ad seç.');
-    if(f.size>25000000)throw Error('Referans görseli 25 MB sınırını aşıyor.');
+    if(!f||!name)throw Error('Choose an image and enter a name.');
+    if(f.size>25000000)throw Error('The reference image exceeds 25 MB.');
     $('refAdd').disabled=true;$('refError').textContent='';
     const ids=chosen[mode];
     const r=await req('/library',{role:$('role').value,name,image:await enc(f)});
@@ -313,7 +313,7 @@ $('refAdd').onclick=async()=>{
   }catch(e){$('refError').textContent=e.message}finally{$('refAdd').disabled=false}
 };
 
-const labels={queued:'Sırada',running:'Üretiliyor',paused:'Duraklatıldı',error:'İşlem durdu',done:'Hazır',review:'Onay bekliyor',compare:'Poz seç'};
+const labels={queued:'Queued',running:'Generating',paused:'Paused',error:'Stopped',done:'Ready',review:'Awaiting review',compare:'Choose a pose'};
 const media=j=>'/media/'+j.id+'/';
 function pose(j,i,k){
   return media(j)+'shot-'+String(i).padStart(3,'0')+'/'+String(k).padStart(6,'0')+'.jpg?v='+(j.version||j.take||0);
@@ -321,11 +321,11 @@ function pose(j,i,k){
 function drawJobs(){
   const root=$('jobs');root.replaceChildren();
   $('jobCount').textContent=jobs.length;
-  if(!jobs.length)root.append(el('p','Henüz bir proje yok.'));
+  if(!jobs.length)root.append(el('p','No projects yet.'));
   for(const j of jobs){
     const b=el('button',undefined,'job'+(selected===j.id?' active':''));
     const label=el('span',j.title);
-    label.append(el('small',(j.mode==='prompt'?'Klip':'Video')+' · '+new Date(j.created*1000).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})));
+    label.append(el('small',(j.mode==='prompt'?'Clip':'Video')+' · '+new Date(j.created*1000).toLocaleString('en-US',{dateStyle:'short',timeStyle:'short'})));
     b.append(j.version||j.latest?thumb(pose(j,0,0)):el('div',undefined,'placeholder'),label,el('small',labels[j.status]));
     b.onclick=()=>{selected=j.id;$('projects').close();render();drawJobs()};
     root.append(b);
@@ -360,7 +360,7 @@ function timecode(sec){
 function tile(url,n,fn){
   const b=el('button',undefined,'tile');
   if(current?.status==='done'&&qualityReport?.flags.some(f=>f.index===n))b.classList.add('flagged');
-  b.setAttribute('aria-label','Poz '+(n+1));
+  b.setAttribute('aria-label','Pose '+(n+1));
   b.append(thumb(url),el('span',String(n+1).padStart(2,'0')));
   b.onclick=fn;
   b.dataset.pos=n;
@@ -389,7 +389,7 @@ function position(n){
   $('scene').value=i;
   $('seek').value=index;
   $('seek').style.setProperty('--pct',100*index/Math.max(total-1,1)+'%');
-  $('position').textContent='Poz '+(index+1)+' / '+total;
+  $('position').textContent='Pose '+(index+1)+' / '+total;
   $('clock').textContent=timecode(index/current.fps)+' / '+timecode(total/current.fps);
   $('prev').disabled=index===0;$('next').disabled=index===total-1;
   $('ghost').hidden=!overlay||k===0||!video.paused;
@@ -414,14 +414,14 @@ async function togglePlay(){
   if($('transport').hidden)return;
   if(!video.paused){video.pause();return}
   if(video.ended||index===total-1)video.currentTime=0;
-  try{await video.play()}catch(e){if(e.name!=='AbortError')$('feedback').textContent='Video açılamadı. MP4 dosyasını indirerek izleyebilirsin.'}
+  try{await video.play()}catch(e){if(e.name!=='AbortError')$('feedback').textContent='Playback failed. Download the MP4 to watch it.'}
 }
 video.onplay=()=>{
-  buttonIcon('play','pause','Duraklat');$('still').hidden=$('ghost').hidden=true;
+  buttonIcon('play','pause','Pause');$('still').hidden=$('ghost').hidden=true;
   cancelAnimationFrame(frameRequest);tick();
 };
 video.onpause=()=>{
-  buttonIcon('play','play','Oynat');
+  buttonIcon('play','play','Play');
   cancelAnimationFrame(frameRequest);
   if(!$('transport').hidden&&overlay)position(index);
 };
@@ -433,7 +433,7 @@ $('seek').oninput=e=>go(+e.target.value);
 $('scene').onchange=e=>go(offsets[+e.target.value]);
 $('blend').onclick=()=>{overlay=!overlay;pressed($('blend'),overlay);go(index)};
 $('repeat').onclick=()=>{video.loop=!video.loop;pressed($('repeat'),video.loop)};
-$('mute').onclick=()=>{video.muted=!video.muted;buttonIcon('mute',video.muted?'mute':'sound',video.muted?'Sesi aç':'Sesi kapat')};
+$('mute').onclick=()=>{video.muted=!video.muted;buttonIcon('mute',video.muted?'mute':'sound',video.muted?'Unmute':'Mute')};
 $('full').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else if($('screen').requestFullscreen)$('screen').requestFullscreen();
@@ -450,11 +450,11 @@ document.addEventListener('keydown',e=>{
 $('edit').onclick=()=>{
   video.pause();
   $('target').src=pose(current,...at(index));
-  $('repairTitle').textContent='Poz '+(index+1)+' · Düzeltme';
+  $('repairTitle').textContent='Pose '+(index+1)+' · Fix';
   const [i,k]=at(index);
   $('repairCount').replaceChildren();
   for(let n=1;n<=Math.min(4,current.scenes[i].frames-k);n++){
-    $('repairCount').add(new Option(n===1?'Yalnız poz '+(index+1):'Poz '+(index+1)+' – '+(index+n),n));
+    $('repairCount').add(new Option(n===1?'Only pose '+(index+1):'Pose '+(index+1)+' – '+(index+n),n));
   }
   $('correction').value='';
   $('repair').showModal();
@@ -470,7 +470,7 @@ $('wordsOpen').onclick=async()=>{
   $('wordsFile').href=url;
   $('wordsDialog').showModal();
   const root=$('words');
-  root.textContent='Yükleniyor…';
+  root.textContent='Loading…';
   try{
     const words=await req(url);
     if(j.id!==current?.id)return;
@@ -481,12 +481,12 @@ $('wordsOpen').onclick=async()=>{
       b.onclick=()=>{$('wordsDialog').close();go(Math.floor(w.start*j.fps))};
       root.append(b);
     }
-  }catch{root.textContent='Kelime zamanları okunamadı.'}
+  }catch{root.textContent='Could not read word timings.'}
 };
 let qualityReport=null;
 function qualitySummary(){
   const count=qualityReport?.flags.length;
-  $('qualityOpen').textContent='Kare kontrolü'+(count?' · '+count:'');
+  $('qualityOpen').textContent='Frame check'+(count?' · '+count:'');
   $('qualityOpen').setAttribute('aria-expanded',String(!$('findings').hidden));
 }
 $('qualityOpen').onclick=async()=>{
@@ -499,7 +499,7 @@ $('qualityOpen').onclick=async()=>{
   video.pause();
   try{
     if(!qualityReport){
-      info.textContent='Kaynak pozlar inceleniyor…';
+      info.textContent='Checking source poses…';
       $('qualityOpen').disabled=true;
       const report=await req('/inspect',{id:job.id});
       if(current!==job)return;
@@ -508,27 +508,27 @@ $('qualityOpen').onclick=async()=>{
       qualitySummary();
     }
     const {flags,color,offset}=qualityReport;
-    const stats=job.quality?'Dengelenen pozlar · Işık '+color+' · Kadraj '+offset+'. ':'Tarama dosyayı değiştirmez. ';
-    const tracking=qualityReport.tracked?' SAM 2 takibi · '+qualityReport.tracked+' poz. ':qualityReport.visionFallback||qualityReport.engines?.includes('opencv')?' Temel kontrol kullanıldı. ':'';
-    const plan=job.autoStudio&&job.continuity?.length===0?' Ek plan alınamadı, sahne kartları kullanıldı. ':'';
-    const repair={accepted:'Alternatif kullanıldı.',kept:'Orijinal daha uygun bulundu.',failed:'Alternatif alınamadı, orijinal korundu.',none:''};
-    const extra=qualityReport.checked===undefined||!job.quality?'':' Ölçek '+qualityReport.zoom+' · İkinci kontrolde elenen '+qualityReport.rejected+' / '+qualityReport.checked+' · Görünüm uyarısı '+qualityReport.identity+' / '+qualityReport.compared+'. '+(repair[qualityReport.repair]||'')+' ';
-    info.textContent=stats+tracking+plan+extra+(flags.length?flags.length+' ani geçiş adayı. Hızlı hareketler de işaretlenebilir. İncelemek için bir poza tıkla.':'Belirgin bir geçiş sıçraması bulunmadı.');
+    const stats=job.quality?'Adjusted poses · Lighting '+color+' · Framing '+offset+'. ':'Scanning leaves the file unchanged. ';
+    const tracking=qualityReport.tracked?' SAM 2 tracking · '+qualityReport.tracked+' poses. ':qualityReport.visionFallback||qualityReport.engines?.includes('opencv')?' Basic checks used. ':'';
+    const plan=job.autoStudio&&job.continuity?.length===0?' Additional planning unavailable. Using scene cards. ':'';
+    const repair={accepted:'Alternative applied.',kept:'Original preferred.',failed:'Alternative unavailable. Original kept.',none:''};
+    const extra=qualityReport.checked===undefined||!job.quality?'':' Scale '+qualityReport.zoom+' · Rejected on second pass '+qualityReport.rejected+' / '+qualityReport.checked+' · Appearance warnings '+qualityReport.identity+' / '+qualityReport.compared+'. '+(repair[qualityReport.repair]||'')+' ';
+    info.textContent=stats+tracking+plan+extra+(flags.length?flags.length+' possible abrupt transitions. Fast motion may also be flagged. Select a pose to inspect it.':'No obvious jumps detected.');
     for(const f of flags){
-      const b=el('button','Poz '+(f.index+1)+' · '+timecode(f.index/job.fps),'small');
-      b.title='Sahne '+(f.scene+1);
-      if(f.boundary)b.textContent+=' · Ana poz geçişi';
-      if(f.reason&&f.reason!=='Geçiş')b.textContent+=' · '+f.reason;
+      const b=el('button','Pose '+(f.index+1)+' · '+timecode(f.index/job.fps),'small');
+      b.title='Scene '+(f.scene+1);
+      if(f.boundary)b.textContent+=' · Key pose transition';
+      if(f.reason&&f.reason!=='Transition')b.textContent+=' · '+f.reason;
       b.onclick=()=>{
         go(f.index);
         const target=f.target??f.index;
         const btn=$('suggest');
         btn.hidden=false;
-        btn.textContent='Poz '+(target+1)+' için düzeltme önerisini aç';
+        btn.textContent='Pose '+(target+1)+' · View suggested fix';
         btn.onclick=()=>{
           go(target);
           $('edit').click();
-          $('correction').value=(f.reason==='Karakter'?'Karakterin yüzünü, kıyafetini ve oranlarını komşu pozlarla eşleştir. ':'Dekoru, ışığı ve kadrajı komşu pozlarla eşleştir. ')+'Hareketi iki komşu poz arasında doğal biçimde sürdür.';
+          $('correction').value=(f.reason==='Character'?'Match the face, clothing and proportions to the adjacent poses. ':'Match the setting, lighting and framing to the adjacent poses. ')+'Continue the movement naturally between adjacent poses.';
         };
         $('screen').scrollIntoView({block:'nearest'});
       };
@@ -548,7 +548,7 @@ function showPlayer(j){
   j.scenes.forEach((sc,i)=>{
     offsets.push(total);
     total+=sc.frames;
-    $('scene').add(new Option('Sahne '+(i+1),i));
+    $('scene').add(new Option('Scene '+(i+1),i));
   });
   $('scene').hidden=j.scenes.length<2;
   $('seek').max=total-1;
@@ -557,7 +557,7 @@ function showPlayer(j){
   $('still').src=pose(j,...at(Math.min(index,total-1)));
   $('still').hidden=false;
   $('wordsOpen').hidden=$('mute').hidden=j.mode!=='script';
-  $('meta').textContent=j.fps+' poz/sn · 1920 × 1080 · 24 fps'+(j.voiceName?' · '+j.voiceName:'');
+  $('meta').textContent=j.fps+' poses/s · 1920 × 1080 · 24 fps'+(j.voiceName?' · '+j.voiceName:'');
   go(index);
 }
 function showReview(j){
@@ -566,7 +566,7 @@ function showReview(j){
   function choose(k){
     $('still').src=pose(j,0,k);$('still').hidden=false;
     for(const b of root.children)pressed(b,+b.dataset.pos===k);
-    $('badge').textContent='Ana poz · '+(k+1)+' / '+j.scenes[0].frames;
+    $('badge').textContent='Key pose · '+(k+1)+' / '+j.scenes[0].frames;
   }
   for(const k of j.marks)root.append(tile(pose(j,0,k),k,()=>choose(k)));
   $('directionBox').hidden=true;$('direction').value=j.direction||'';
@@ -577,8 +577,8 @@ function eta(){
   b.hidden=!j||j.status!=='running'||!j.estimateEnd;
   if(b.hidden)return;
   const left=Math.ceil(j.estimateEnd-Date.now()/1000);
-  const when=left<=0?'Süre tahmini aşıldı, işlem sürüyor':left<60?'Yaklaşık 1 dk kaldı':'Yaklaşık '+Math.ceil(left/60)+' dk kaldı';
-  b.textContent=when+(j.draws?' · '+j.draws+' planlanan poz':'');
+  const when=left<=0?'Taking longer than expected. Still working…':left<60?'About 1 minute left':'About '+Math.ceil(left/60)+' min left';
+  b.textContent=when+(j.draws?' · '+j.draws+' planned poses':'');
 }
 setInterval(eta,5000);
 function render(){
@@ -592,10 +592,10 @@ function render(){
   current=j;selected=j.id;eta();
   estimate();
   $('title').textContent=j.title;$('title').title=j.text;
-  $('kind').textContent=(j.mode==='prompt'?'KLİP':'VİDEO')+'  /  '+labels[j.status].toLocaleUpperCase('tr');
+  $('kind').textContent=(j.mode==='prompt'?'CLIP':'VIDEO')+'  /  '+labels[j.status].toLocaleUpperCase('en');
   $('notice').hidden=done;
   $('notice').className=j.status==='error'?'error':'';
-  $('notice').textContent=j.pauseRequested?'Devam eden işlem bitince duraklatılacak.':j.note;
+  $('notice').textContent=j.pauseRequested?'Pausing after the current operation.':j.note;
   $('progress').hidden=j.status!=='running'||!!j.redo;
   const count=j.scenes.reduce((n,s)=>n+s.frames,0);
   if(count){$('progress').max=count;$('progress').value=j.progress||0}else $('progress').removeAttribute('value');
@@ -608,7 +608,7 @@ function render(){
   $('screen').classList.toggle('playable',done);
   $('cover').hidden=!!j.latest||done||review||!!j.redo;
   $('badge').hidden=done;
-  $('badge').textContent=$('cover').hidden?'Son poz':'Örnek dekor';
+  $('badge').textContent=$('cover').hidden?'Last pose':'Sample scene';
   $('still').hidden=$('ghost').hidden=true;
   $('download').hidden=!j.version;
   if(j.version){
@@ -624,13 +624,13 @@ function render(){
     const menu=$('comparePose');
     menu.hidden=count===1;menu.replaceChildren();
     const start=j.scenes.slice(0,i).reduce((a,t)=>a+t.frames,0)+k;
-    for(let d=0;d<count;d++)menu.add(new Option('Poz '+(start+d+1),d));
+    for(let d=0;d<count;d++)menu.add(new Option('Pose '+(start+d+1),d));
     menu.onchange=()=>{
       const d=+menu.value;
       $('before').src=pose(j,i,k+d);
       $('after').src=media(j)+'candidate'+(d?'-'+d:'')+'.jpg?v='+j.candidateVersion;
     };
-    $('apply').textContent=count===1?'Yeni pozu kullan':count+' pozu birlikte uygula';
+    $('apply').textContent=count===1?'Use new pose':'Apply all '+count+' poses';
     menu.onchange();
   }else if(j.redo||j.latest){
     $('still').src=pose(j,...(j.redo||j.latest));$('still').hidden=false;
@@ -642,17 +642,17 @@ function refresh(){
     try{
       const data=await req('/state');
       if($('connection').className==='error')$('feedback').textContent='';
-      $('connection').className='ready';$('connection').textContent='Yerel stüdyo';
+      $('connection').className='ready';$('connection').textContent='Local studio';
       if(!data)return;
       jobs=data.jobs;
       $('warning').hidden=!data.unreadable;
-      $('warning').textContent=data.unreadable+' kayıt okunamadı. Projeler klasörünü kontrol et.';
+      $('warning').textContent=data.unreadable+' records could not be read. Check your projects folder.';
       if(JSON.stringify(library)!==JSON.stringify(data.library)){library=data.library;showRefs()}
       render();drawJobs();
     }catch(e){
       tag='';
-      $('connection').className='error';$('connection').textContent='Bağlantı yok';
-      $('feedback').textContent='Yerel panel güncellenemedi. Bağlantı yeniden denenecek.';
+      $('connection').className='error';$('connection').textContent='Disconnected';
+      $('feedback').textContent='Could not refresh the studio. Retrying…';
       console.error(e);
     }
   });

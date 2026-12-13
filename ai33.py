@@ -20,18 +20,18 @@ def configure(data_folder):
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 def api(path,body=None,headers=None):
-    if not key:raise ValueError('Sunucuda AI33 bağlantısı yapılandırılmamış.')
+    if not key:raise ValueError('AI33 is not configured on the server.')
     req=Request(API_BASE+path,body,{'xi-api-key':key,**(headers or {})})
     try:
         with build_opener(NoRedirect(), HTTPSHandler(context=TLS)).open(req,timeout=90) as response:return json.load(response)
     except HTTPError as e:
         if e.code in (401,403):
-            raise ValueError('AI33 bağlantısı yetkilendirilemedi. Sunucudaki bağlantı ayarını kontrol edin.') from None
-        raise ValueError(f'AI33 isteği tamamlanamadı (HTTP {e.code}).') from None
+            raise ValueError('AI33 authorization failed. Check the server configuration.') from None
+        raise ValueError(f'AI33 request failed (HTTP {e.code}).') from None
     except URLError as e:
         if isinstance(e.reason, ssl.SSLCertVerificationError):
-            raise ValueError('AI33 sunucusunun sertifikası doğrulanamadı.') from None
-        raise ValueError('AI33 hizmetine bağlanılamadı. Yeniden deneyin.') from None
+            raise ValueError('Could not verify the AI33 server certificate.') from None
+        raise ValueError('Could not reach AI33. Try again.') from None
 
 def synth(folder,text,voice):
     out=folder/'ai33.mp3'
@@ -42,38 +42,38 @@ def synth(folder,text,voice):
         parts=[f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k,v in [('text',text),('voice_id',voice)]]
         reply=api('/v3/text-to-speech',(''.join(parts)+f'--{boundary}--\r\n').encode(),{'Content-Type':'multipart/form-data; boundary='+boundary})
         tid=reply.get('task_id') or (reply.get('data') or {}).get('task_id')
-        if not tid:raise ValueError('AI33 görev numarası döndürmedi.')
+        if not tid:raise ValueError('AI33 returned no task ID.')
         tmp=task.with_suffix('.part');tmp.write_text(str(tid));tmp.replace(task)
     for attempt in range(300):
         data=api('/v1/task/'+quote(task.read_text(),safe=''))
         if data.get('status')=='error':
-            task.unlink();raise ValueError('AI33 ses üretimini tamamlayamadı.')
+            task.unlink();raise ValueError('AI33 could not generate audio.')
         if data.get('status')=='done':
             link=(data.get('metadata') or {}).get('audio_url')
-            if not link or urlsplit(link).scheme!='https':raise ValueError('AI33 ses bağlantısı eksik.')
+            if not link or urlsplit(link).scheme!='https':raise ValueError('Missing or invalid AI33 audio link.')
             request = Request(link, headers={'User-Agent': 'StopMotionLab/1.0', 'Accept': 'audio/*'})
             tmp = out.with_suffix('.part')
             try:
                 with urlopen(request, context=TLS, timeout=120) as resp:
                     if not resp.headers.get_content_type().startswith('audio/'):
-                        raise ValueError('AI33 ses dosyası yerine farklı bir yanıt döndürdü.')
+                        raise ValueError('AI33 returned an unexpected response instead of audio.')
                     with tmp.open('wb') as file:
                         from shutil import copyfileobj
                         copyfileobj(resp, file)
             except HTTPError as error:
-                raise ValueError(f'AI33 ses dosyası indirilemedi (HTTP {error.code}). Aynı görevi yeniden deneyebilirsin.') from None
+                raise ValueError(f'AI33 audio download failed (HTTP {error.code}). Retry the same job.') from None
             except URLError:
-                raise ValueError('AI33 ses dosyası sunucusuna bağlanılamadı. Aynı görevi yeniden deneyebilirsin.') from None
-            if not tmp.stat().st_size:raise ValueError('AI33 boş kayıt döndürdü.')
+                raise ValueError('Could not reach the AI33 audio server. Retry the same job.') from None
+            if not tmp.stat().st_size:raise ValueError('AI33 returned an empty recording.')
             tmp.replace(out);return out
         time.sleep(3)
-    raise ValueError('AI33 üretimi sürüyor. Aynı göreve devam edebilirsin.')
+    raise ValueError('AI33 is still generating audio. Resume the same job.')
 
 def voices(query):
     from urllib.parse import urlencode
     provider = query.get('provider', 'elevenlabs')
     if provider not in PROVIDERS:
-        raise ValueError('Ses kütüphanesi geçersiz.')
+        raise ValueError('Invalid voice library.')
     params = {'provider': provider, 'page': max(1, int(query.get('page', 1))), 'page_size': 30}
     for name in ('search', 'language'):
         if query.get(name):
@@ -81,7 +81,7 @@ def voices(query):
     payload = api('/v3/voices?' + urlencode(params))
     rows = payload.get('data')
     if not isinstance(rows, list):
-        raise ValueError('AI33 ses listesi okunamadı.')
+        raise ValueError('Could not read the AI33 voice list.')
     voices = []
     for row in rows:
         voice_id = row.get('voice_id')

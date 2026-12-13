@@ -10,5 +10,5 @@ result = mlx_whisper.transcribe(audio, path_or_hf_repo=model, language=language,
                                 verbose=False)
 words = [word for segment in result['segments'] for word in segment.get('words', [])]
 if not words:
-    raise SystemExit('Whisper konuşma bulamadı.')
+    raise SystemExit('Whisper detected no speech.')
 Path(output).write_text(json.dumps(words, ensure_ascii=False))

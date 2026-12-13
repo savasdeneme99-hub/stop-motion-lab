@@ -38,7 +38,7 @@ class LabTest(unittest.TestCase):
 
     def create(self, **kwargs):
         settings = dict(mode='prompt', duration=8, fps=8, lang='tr',
-                        scenes=[dict(text='Tekne', visual='Soldan sağa')])
+                        scenes=[dict(text='Boat', visual='Left to right')])
         job = lab.create({**settings, **kwargs})
         self.d = dict(id=job['id'])
         self.folder = lab.job(job['id'])
@@ -66,9 +66,9 @@ class LabTest(unittest.TestCase):
         self.assertEqual(first['status'],'review')
         self.assertEqual(first['marks'],[0,9,18,27,36,45,54,63])
         self.assertEqual(len(self.calls),1)
-        lab.command('/retake',dict(self.d,direction='Yavaş'))
+        lab.command('/retake',dict(self.d,direction='Slowly'))
         lab.process(f)
-        self.assertIn('Yavaş',self.calls[-1][0])
+        self.assertIn('Slowly',self.calls[-1][0])
         old=[lab.pic(f,0,k).read_bytes() for k in first['marks']]
         lab.command('/approve',self.d)
         with patch.object(lab,'export'):
@@ -153,11 +153,11 @@ class LabTest(unittest.TestCase):
             self.assertEqual(lab.state(f)['status'],'done')
 
     def test_voice_timing(self):
-        scenes=[dict(text='İlk sahne.'),dict(text='Son sahne.')]
-        words=[dict(word=w,start=t) for w,t in [('İlk',0),('sahne',.3),('Son',1.25),('sahne',1.6)]]
+        scenes=[dict(text='First scene.'),dict(text='Last scene.')]
+        words=[dict(word=w,start=t) for w,t in [('First',0),('scene',.3),('Last',1.25),('scene',1.6)]]
         self.assertEqual(lab.align(scenes,words,2,8),[10,6])
         with self.assertRaises(ValueError):
-            lab.align(scenes,[dict(word='başka',start=0)],2,8)
+            lab.align(scenes,[dict(word='other',start=0)],2,8)
         for bad in ['missing','upload']:
             with self.assertRaises(ValueError):self.create(mode='script',provider=bad)
         self.assertEqual(list(lab.ROOT.glob('*/project.json')),[])

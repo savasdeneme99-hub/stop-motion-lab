@@ -224,15 +224,15 @@ def inspect(s, source, tracks=None):
                 k=flag['frame']
                 boundary=k in anchors or k-1 in anchors
                 report['boundaries']+=int(boundary)
-                reason='Geçiş'
+                reason='Transition'
                 if track:
                     edge=edges[k-1]
                     if edge['body'] is not None and edge['set'] is not None:
-                        reason='Karakter' if edge['body']>edge['set']*1.35 else 'Dekor' if edge['set']>edge['body']*1.35 else 'Genel'
+                        reason='Character' if edge['body']>edge['set']*1.35 else 'Setting' if edge['set']>edge['body']*1.35 else 'General'
                 # Prefer the unapproved gap pose for repair, protecting the fixed pose.
                 target=k-1 if k in anchors else k
                 if subjects and subjects[k] and subjects[k]['distance']>.42:
-                    reason='Görünüm'
+                    reason='Appearance'
                     if k not in anchors:target=k
                 report['flags'].append(dict(index=start+slots[k],scene=i,score=flag['score'],
                     boundary=boundary,reason=reason,target=start+slots[target]))

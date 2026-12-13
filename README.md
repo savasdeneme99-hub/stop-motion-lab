@@ -1,5 +1,7 @@
 # <img src="docs/logo.svg" width="38" alt=""> Stop Motion Lab
 
+[![Tests](https://github.com/savasdeneme99-hub/stop-motion-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/savasdeneme99-hub/stop-motion-lab/actions/workflows/tests.yml)
+
 [Türkçe rehber](README.tr.md) · [Download examples](https://github.com/savasdeneme99-hub/stop-motion-lab/releases/tag/v0.1.0) · [License](LICENSE)
 
 Turn a scene description into a silent clip or a script into a narrated short. A local web panel for Apple Silicon Macs coordinates image generation, pose timing, continuity checks and 1080p MP4 export. The interface is in Turkish.
@@ -38,7 +40,7 @@ AI33 is optional and may incur charges. Set `AI33_API_KEY` in the launching proc
 - If alignment is unavailable, check the full installation and the selected macOS voice. External Whisper installations can use `STOP_MOTION_WHISPER_PYTHON` and `STOP_MOTION_WHISPER_MODEL`.
 - If tracking is unavailable the app can fall back to simpler checks. Review hands, faces, mouth motion and scene boundaries. Export resolution does not guarantee native frame detail.
 
-[Architecture and roadmap](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
+[Maintenance](MAINTENANCE.md) · [Architecture and roadmap](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
 
 ## License
 

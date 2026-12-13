@@ -1,3 +1,7 @@
+# Unreleased
+
+- Stop Motion Lab is now licensed under the GNU AGPL v3 only. The v0.1.0 and v0.1.1 tags retain their original license files.
+
 # v0.1.1
 
 - English interface, accessibility labels, status messages and installation guide.

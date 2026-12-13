@@ -44,4 +44,10 @@ AI33 is optional and may incur charges. Set `AI33_API_KEY` in the launching proc
 
 ## License
 
-The [custom source-available license](LICENSE) allows earning money from your finished videos, including client work. Selling the software or offering commercial access to its features requires written permission. Third-party terms and rights in the example media remain separate.
+Copyright © 2026 savasdeneme99-hub
+
+Stop Motion Lab is free software under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). You may use, modify and redistribute the software, including commercially, under the terms of that license. The software comes without warranty.
+
+If you modify the program and users interact with your version over a network, you must prominently offer those users free access to the corresponding source of your version under section 13.
+
+You can sell or monetize videos you make with Stop Motion Lab. Running the software does not by itself put your videos under the AGPL. Third-party software, models, services, voices and sample media remain subject to their own terms.

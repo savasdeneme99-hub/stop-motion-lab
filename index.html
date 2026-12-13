@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stop Motion Lab</title>
+<link rel="stylesheet" href="/lab.css"><script src="/lab.js" defer></script>
+</head><body>
+<header>
+ <div class="brand"><svg width="38" height="36" viewBox="0 0 40 36" aria-hidden="true"><path fill="currentColor" d="M1 8 29 0l2 7-28 8zM4 17h32v16H4z"/><path stroke="#191a1c" stroke-width="3" d="m7 5 6 7m4-10 6 7"/><path fill="#191a1c" d="M17 20v10l9-5z"/></svg><h1>Stop Motion Lab</h1></div>
+ <span id="connection" role="status">Bağlanıyor</span>
+ <div class="grow"></div>
+ <button id="history" data-icon="folder">Projeler <span id="jobCount"></span></button>
+</header>
+<div class="alert" id="warning" hidden role="status"></div>
+<main>
+ <section class="composer" aria-label="Yeni üretim">
+  <nav aria-label="Üretim yolu">
+   <button id="promptTab" aria-pressed="true" data-icon="spark">Prompt’tan klip</button>
+   <button id="scriptTab" aria-pressed="false" data-icon="script">Senaryodan video</button>
+  </nav>
+  <div class="inputs">
+   <div id="promptBox">
+    <div class="row"><label for="prompt">Sahne tarifi</label><button id="fill" class="text" data-icon="copy" hidden>Seçili klipten al</button></div>
+    <textarea id="prompt" rows="6" placeholder="Bir kâğıt tekne suyun üzerinde soldan sağa süzülüyor. Kamera sabit, ışık yandan geliyor…"></textarea>
+    <div class="row spacing"><label for="auto">Klip süresi</label><label id="durationBox" hidden><input id="duration" type="number" value="4" min=".125" max="600" step="any"> sn</label>
+     <select id="auto"><option value="auto">Otomatik</option><option value="custom">Özel süre</option></select></div>
+   </div>
+   <div id="scriptBox" hidden>
+    <label for="script">Senaryo</label>
+    <textarea id="script" rows="4" placeholder="Seslendirilecek metni yapıştır…"></textarea>
+    <div class="pair"><label>Seslendirme<select id="voice"><option value="ai33">AI33.pro</option><option value="local">Mac sesi</option><option value="upload">Ses dosyası</option></select></label>
+     <label>Ses dili<select id="lang"><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="es">İspanyolca</option></select></label></div>
+    <div id="aiBox">
+     <div class="pair"><label>Kütüphane<select id="vp"><option value="elevenlabs">ElevenLabs</option><option value="minimax">MiniMax</option><option value="fishaudio">Fish Audio</option><option value="vbee">Vbee</option><option value="edge">Microsoft Edge</option><option value="clone">Kendi seslerim</option></select></label>
+     <label>Ses ara<input type="search" id="vs" placeholder="Ses adı"></label></div>
+     <label>Anlatıcı<select id="aiVoice" disabled><option value="">Anlatıcı seç</option></select></label>
+     <p id="voiceDescription" hidden></p>
+     <audio id="voicePreview" controls preload="none" aria-label="Seçilen sesi dinle" hidden></audio>
+     <div class="row"><small id="voiceStatus" role="status"></small><button class="text" id="moreVoices" hidden>Daha fazla ses</button><button id="retryVoices" hidden>Tekrar dene</button></div>
+    </div>
+    <label id="audioBox" hidden>Ses kaydı<input id="audio" type="file" accept="audio/*"></label>
+    <details><summary>Görsel dil ve sahne kartları <span id="cardCount"></span></summary>
+     <p>Ses varsayılan olarak dış sestir. Diyalog varsa yalnızca o sahnede konuşan karakteri belirt.</p>
+     <label>Ortak görsel tarif<textarea rows="2" id="style" maxlength="5000" placeholder="Karakter, dönem, ışık ve çekim tarzı…"></textarea></label>
+     <button id="plan" data-icon="script">Sahne kartlarını çıkar</button><div id="cards"></div>
+    </details>
+   </div>
+   <div class="row spacing"><span id="pace">Poz / saniye</span><div id="fps" role="group" aria-labelledby="pace"><button data-fps="6">6</button><button data-fps="8">8</button><button data-fps="12" aria-pressed="true">12</button></div></div>
+   <div class="refsSection">
+    <div class="row"><span>Görsel referanslar</span><button class="text" id="refsOpen" data-icon="plus">Ekle</button></div>
+    <div id="chosen"></div>
+   </div>
+   <label class="check" id="reviewLine"><input type="checkbox" id="review">Önce ana pozları onaylayayım</label>
+   <details class="standards"><summary>Otomatik ayarlar</summary>
+    <label class="check"><input id="adaptive" type="checkbox" checked>Harekete göre poz sayısını ayarla</label>
+    <label class="check"><input id="autoRepair" type="checkbox" checked>Hatalı poz için tek alternatif dene</label>
+    <p>Proje başına en fazla 1 ek görsel isteği. Dış ses karakterleri konuşturmaz. Sabit çekimlerde kadraj ve ölçek korunmaya çalışılır. Düzeltmeler karşılaştırılır.</p>
+   </details>
+  </div>
+  <div class="run">
+   <div id="estimate"></div><button class="primary" id="produce" data-icon="spark">Klip üret</button>
+   <div id="notify" role="status"></div>
+  </div>
+ </section>
+ <section class="viewer" aria-label="Proje önizlemesi">
+  <div class="row titlebar"><div class="selection"><div class="kicker" id="kind">ÖNİZLEME</div>
+   <h2 id="title">Henüz bir proje yok</h2></div>
+   <button id="resume" hidden>Devam et</button><button id="pause" hidden>Duraklat</button>
+   <a class="button" data-icon="download" id="download" hidden>MP4 indir</a></div>
+  <div id="notice" hidden role="status"></div>
+  <p id="eta" hidden aria-live="off"></p>
+  <progress hidden id="progress" max="1"></progress>
+  <div id="screen">
+   <img src="/cover" alt="Örnek dekor" id="cover">
+   <video id="video" playsinline preload="metadata" hidden></video>
+   <img id="still" alt="Seçili poz" hidden>
+   <img id="ghost" alt="Önceki poz" hidden>
+   <span id="badge">Örnek dekor</span>
+  </div>
+  <div id="transport" hidden>
+   <div class="row controls"><button id="play" class="round" aria-label="Oynat" data-icon="play"></button>
+    <button id="prev" class="flat" data-icon="prev" aria-label="Önceki poz"></button>
+    <button id="next" class="flat" data-icon="next" aria-label="Sonraki poz"></button>
+    <output id="clock"></output>
+    <div class="grow"></div>
+    <button id="repeat" class="flat" data-icon="repeat" aria-label="Döngü" aria-pressed="false"></button>
+    <button id="mute" class="flat" data-icon="sound" aria-label="Sesi kapat" hidden></button>
+    <button id="full" class="flat" data-icon="expand" aria-label="Tam ekran"></button>
+   </div>
+   <input type="range" id="seek" aria-label="Zaman çizelgesi" min="0" max="1" step="1" value="0">
+   <div class="row stripBar">
+    <b id="position"></b><select id="scene" aria-label="Sahne" hidden></select><div class="grow"></div>
+    <button class="text" data-icon="layers" id="blend" aria-pressed="false" title="Önceki pozu üst üste göster">Üst üste</button>
+    <button class="small" data-icon="pen" id="edit">Pozu düzelt</button>
+   </div>
+   <div id="strip"></div>
+   <div class="row metadata"><span id="meta"></span><button class="text" id="qualityOpen">Kare kontrolü</button><button class="text" id="wordsOpen" hidden>Kelime zamanları</button></div>
+   <section id="findings" hidden>
+    <p id="qualityInfo" role="status"></p>
+    <div id="flags"></div>
+    <button class="small" id="suggest" hidden>Önerilen pozu düzelt</button>
+   </section>
+  </div>
+  <div id="reviewBox" hidden>
+    <div id="keys"></div>
+    <div class="row"><button id="changeKeys">Yeniden çiz</button><button class="primary" id="approve">Onayla ve araları üret</button></div>
+    <div id="directionBox" hidden><label>Yeni poz tarifi<textarea id="direction" rows="2" maxlength="3000"></textarea></label><button id="retake">Ana pozları yenile</button></div>
+  </div>
+  <div id="compareBox" hidden>
+    <select id="comparePose" aria-label="Karşılaştırılacak poz" hidden></select>
+    <div class="pair"><figure><img id="before" alt="Orijinal poz"><figcaption>Orijinal</figcaption></figure>
+    <figure><img id="after" alt="Yeni poz"><figcaption>Yeni poz</figcaption></figure></div>
+    <div class="row"><button id="discard">Orijinali koru</button><button class="primary" id="apply">Yeni pozu kullan</button></div>
+  </div>
+  <button id="restore" hidden>Eski klibe dön</button>
+  <p id="empty">Klip veya video ürettiğinde önizlemen burada açılır.</p>
+  <p id="feedback" role="status"></p>
+ </section>
+</main>
+<dialog id="projects">
+ <div class="row"><h2>Projeler</h2><button class="flat close" aria-label="Kapat" data-icon="close"></button></div>
+ <div id="jobs"></div>
+</dialog>
+<dialog id="library">
+ <div class="row"><h2>Referans kütüphanesi</h2><button class="flat close" aria-label="Kapat" data-icon="close"></button></div>
+ <div id="refs"></div>
+ <details><summary>Yeni görsel yükle</summary>
+ <div class="pair"><label>Ad<input id="refName" maxlength="100" placeholder="Referans adı"></label><label>Tür<select id="role"><option>Karakter</option><option>Dekor</option><option>Sahne</option></select></label></div>
+ <input type="file" id="refFile" aria-label="Görsel" accept="image/*"><button id="refAdd">Kaydet ve seç</button><p id="refError" role="status"></p></details>
+ <button class="primary close">Tamam</button>
+</dialog>
+<dialog id="repair">
+ <div class="row"><h2 id="repairTitle">Pozu düzelt</h2><button class="flat close" aria-label="Kapat" data-icon="close"></button></div>
+ <img id="target" alt="Düzeltilecek poz">
+ <label>Yenilenecek aralık<select id="repairCount"></select></label>
+ <label>Ne düzelsin?<textarea id="correction" rows="3" maxlength="5000" placeholder="Yüz ifadesi, duruş veya küçük bir ayrıntı…"></textarea></label>
+ <p>Bir görsel isteği kullanılır. Karşılaştırıp onaylayana kadar eski pozlar korunur.</p>
+ <button id="redo" class="primary">Alternatif poz üret</button>
+</dialog>
+<dialog id="wordsDialog">
+ <div class="row"><h2>Kelime zamanları</h2><button class="flat close" aria-label="Kapat" data-icon="close"></button></div>
+ <p>Bir kelimeye tıklayıp ilgili poza git.</p><div id="words"></div><a id="wordsFile" class="button" download="kelimeler.json">Whisper JSON indir</a>
+</dialog>
+</body></html>

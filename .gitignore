@@ -1,0 +1,17 @@
+Projeler/
+.env*
+.ai33*
+.vision/
+.sam2/
+.whisper*/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.mp4
+*.wav
+*.mp3
+*.safetensors
+*.log
+*.pem
+*.key
